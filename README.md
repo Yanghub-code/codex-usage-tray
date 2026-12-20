@@ -4,110 +4,155 @@
 [![Release](https://img.shields.io/github/v/release/Yanghub-code/codex-usage-tray)](https://github.com/Yanghub-code/codex-usage-tray/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-一个轻量、开源的 Windows 任务栏监控工具：用两个常驻电池条直接显示 Codex 剩余额度与电脑内存占用。
+一个轻量、零依赖的 Windows 任务栏监控小工具：用两条常驻电池条，直接显示 **Codex 剩余额度** 和 **电脑内存占用**。
 
 [English](README_EN.md)
 
-> 本项目为社区工具，与 OpenAI 官方无隶属或背书关系。
+> 社区开源工具，与 OpenAI 官方无隶属或背书关系。
 
 ## 效果
 
 ![Codex Usage Tray 效果](docs/images/taskbar-meter.png)
 
-- **紫色**：Codex 剩余额度。
-- **蓝色**：电脑物理内存占用。
-- 百分比直接显示，无需点击；悬停可查看详细信息。
+- **紫色电池条**：Codex 剩余额度（取当前更紧张的一档额度窗口）。
+- **蓝色电池条**：物理内存已用百分比。
+- 百分比常驻显示，不用点击；鼠标悬停看详情，右键出菜单。
 
 ## 功能
 
-- 常驻 Windows 任务栏系统托盘左侧，不抢占窗口焦点。
-- **全屏时自动隐藏**：浏览器全屏视频、PPT 放映等真正覆盖主任务栏所在显示器的全屏窗口会隐藏额度条；退出全屏后自动恢复。普通最大化窗口不触发。
-- 可通过额度条右键菜单勾选或取消「全屏时自动隐藏」，设置保存在 `%LOCALAPPDATA%\CodexUsageTray\settings.json`；隐藏时仍正常刷新数据。
-- 保留 Windows 登录自启；另有独立的当前用户监视器启动快捷方式，当 Codex 桌面应用启动或重开时自动恢复额度条，不会重复启动多个指标实例。
-- Codex 额度默认每 **5 分钟**刷新一次。
-- 内存占用默认每 **30 分钟**刷新一次。
-- 启动时立即读取一次，无需等待首个刷新周期。
-- 右键面板可立即刷新、切换全屏自动隐藏、打开 Codex、打开任务管理器或退出。
-- 随 Windows 登录自动启动。
-- 本地运行，不上传额度、内存或其他遥测数据。
+- 贴在 Windows 系统托盘左侧，不抢窗口焦点，不遮挡正常使用。
+- **悬停详情**：额度窗口（如 5 小时窗口已用/剩余、重置时间）、内存已用/总量/可用。
+- **刷新周期**：Codex 额度每 5 分钟一次，内存每 30 分钟一次；启动时立即读一次，不用等首个周期。
+- **全屏自动隐藏**：主显示器上出现真正的全屏窗口（全屏视频、PPT 放映等）时自动隐藏，退出全屏恢复；普通最大化窗口不触发。右键菜单可开关，默认开启，设置写入 `settings.json`；隐藏期间照常刷新。
+- **右键菜单**：立即刷新 / 全屏时自动隐藏 / 打开 Codex / 打开任务管理器 / 退出监控（即退出本次运行，下次登录或 Codex 重开时会被 watcher 拉起）。
+- **登录自启 + 独立 watcher**：随 Windows 登录启动；另有一个当前用户级别的监视进程（`--watch-codex`），在 Codex 桌面应用启动或重开时自动恢复指标条。用互斥量保证不会出现重复的指标条实例。
+- **状态输出**：每次刷新把最新读数写到安装目录的 `status.json`，方便本地脚本读取。
+- **纯本地运行**：不读 Codex 对话内容，不上传任何遥测。
 
 ## 系统要求
 
-- Windows 10 或 Windows 11（推荐 Windows 11）。
+- Windows 10 / 11（x64）。
 - 已安装并登录 Codex 桌面应用或 Codex CLI。
-- .NET Framework 4.8（受支持的 Windows 10/11 通常已包含）。
+- .NET Framework 4.8（受支持的 Windows 10/11 通常已自带）。
 
 ## 快速安装
 
+### 方式 A：用现成的发行包（推荐）
+
+本仓库 `artifacts\` 下已有打包好的 zip：
+
+```
+artifacts\CodexUsageTray-v2.0.6-win-x64.zip
+```
+
+解压后，在解压目录里执行：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+> 必须带 `-ExecutionPolicy Bypass`：Windows 默认执行策略禁止直接运行 `.ps1` 脚本。
+> 发行包里的 exe 未做商业代码签名，首次运行可能弹出来源提醒；可先核对 Release 的 SHA-256，或按下方步骤自行构建。
+
+### 方式 B：从 GitHub Release 下载
+
 1. 打开 [Releases](https://github.com/Yanghub-code/codex-usage-tray/releases/latest)。
-2. 下载 `CodexUsageTray-v2.0.6-win-x64.zip`。
-3. 解压压缩包。
-4. 在解压目录执行：
+2. 下载 `CodexUsageTray-v2.0.6-win-x64.zip` 并解压。
+3. 在解压目录执行上面的 `install.ps1` 命令。
 
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
-   ```
+### 安装脚本做了什么
 
-安装程序会将应用复制到 `%LOCALAPPDATA%\CodexUsageTray`，创建当前用户的两个启动快捷方式（指标与独立 Codex 启动监视器），并立即启动监控。
+1. 把 `CodexUsageTray.exe` 复制到 `%LOCALAPPDATA%\CodexUsageTray\`；若已有旧实例在跑，先停掉。
+2. 在当前用户的「启动」文件夹创建两个快捷方式：
+   - `Codex Usage Tray.lnk` —— 指标条本体；
+   - `Codex Usage Tray Watcher.lnk` —— 参数 `--watch-codex` 的独立 watcher，隐藏窗口运行，只负责在 Codex 启动/重开时补拉指标条。
+3. 立即启动面板。无需管理员权限。
 
-> 当前发行文件未进行商业代码签名。Windows 首次运行时可能显示来源提醒；你可以先核对 Release 中的 SHA-256 文件，或按下方步骤自行构建。
+可选参数：`-NoStartup`（不建普通自启快捷方式）、`-NoWatcher`（不建 watcher 快捷方式）、`-NoStart`（装完不立即启动）。
 
-## 使用方法
+## 文件与数据位置
 
-- 紫色“额度”电池条显示当前限制窗口中较紧张一档的 Codex **剩余百分比**。
-- 蓝色“内存”电池条显示电脑物理内存的**已用百分比**。
-- 将鼠标悬停在面板上，可以查看额度窗口、重置时间和内存容量详情。
-- 右键面板可以立即刷新或退出。
-- 最新读数同时写入安装目录下的 `status.json`，便于本地脚本读取。
+| 路径 | 作用 |
+|---|---|
+| `%LOCALAPPDATA%\CodexUsageTray\CodexUsageTray.exe` | 安装后的主程序 |
+| `%LOCALAPPDATA%\CodexUsageTray\status.json` | 最新读数快照（`codexRemainingPercent`、`memoryUsedPercent`、`updatedAt` 等） |
+| `%LOCALAPPDATA%\CodexUsageTray\settings.json` | 右键设置（全屏自动隐藏开关） |
+| `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Codex Usage Tray.lnk` | 登录自启（指标条） |
+| `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\Codex Usage Tray Watcher.lnk` | 登录自启（watcher） |
 
 ## 卸载
 
-在发行包解压目录执行：
+在发行包解压目录（或仓库 `scripts\` 目录）执行：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
 ```
 
-卸载脚本只会移除 `%LOCALAPPDATA%\CodexUsageTray` 与对应的两个当前用户启动快捷方式。
+脚本会：结束安装目录下的 `CodexUsageTray.exe` 进程 → 删除上面两个启动快捷方式 → 递归删除 `%LOCALAPPDATA%\CodexUsageTray`。
+
+**手动卸载**（脚本不在手边，或旧版曾被手动装到别的目录，如 `D:\Program Files\CodexUsageTray`）：
+
+1. 托盘右键 →「退出监控」，或在任务管理器结束所有 `CodexUsageTray.exe`（watcher 也在其中，都要结束）。
+2. 删除启动文件夹里的 `Codex Usage Tray.lnk` 与 `Codex Usage Tray Watcher.lnk`。
+3. 删除实际安装目录，以及 `%LOCALAPPDATA%\CodexUsageTray`（若存在）。
+4. 没有计划任务、没有注册表 Run 项、没有系统服务，无需清理其他位置。
 
 ## 从源码构建
 
-在 Windows PowerShell 中运行：
+不需要 Visual Studio、不需要 NuGet，只要 Windows 自带的 .NET Framework 4.x 编译器 `csc.exe`。
 
 ```powershell
-git clone https://github.com/Yanghub-code/codex-usage-tray.git
-cd codex-usage-tray
-.\scripts\build.ps1
+cd D:\OpenSource\codex-usage-tray
+
+# 只编译，产物在 artifacts\bin\CodexUsageTray.exe
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build.ps1
+
+# 编译 + 打包成发行 zip（版本号必须形如 x.y.z）
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\package.ps1 -Version 2.0.6
 ```
 
-生成的程序位于 `artifacts\bin\CodexUsageTray.exe`。创建完整发行包：
+打包产出：
 
-```powershell
-.\scripts\package.ps1 -Version 2.0.6
+- `artifacts\CodexUsageTray-v<版本>-win-x64\`：含 exe、`install.ps1`、`uninstall.ps1`、`README.md`、`LICENSE`
+- `artifacts\CodexUsageTray-v<版本>-win-x64.zip`
+- `artifacts\CodexUsageTray-v<版本>-win-x64.zip.sha256`（SHA-256 校验值）
+
+## 仓库结构
+
 ```
-
-项目只使用 Windows 与 .NET Framework 自带组件，不需要 NuGet 包。
+codex-usage-tray/
+├─ src/CodexUsageTray/
+│  ├─ CodexUsageTray.cs        # 全部实现（WinForms + 托盘 + 额度/内存读取 + watcher）
+│  └─ CodexUsageTray.csproj
+├─ scripts/
+│  ├─ build.ps1                # csc.exe 编译
+│  ├─ package.ps1              # 编译并打 zip + sha256
+│  ├─ install.ps1              # 安装到 %LOCALAPPDATA% 并建启动快捷方式
+│  └─ uninstall.ps1            # 卸载
+├─ artifacts/                  # 构建产物与历史发行包
+├─ docs/images/                # 效果图
+├─ CHANGELOG.md
+├─ README.md / README_EN.md
+└─ LICENSE
+```
 
 ## 工作原理与隐私
 
-- 内存数据通过 Windows `GlobalMemoryStatusEx` 在本机读取。
-- Codex 额度通过本机 `codex app-server --stdio` 接口读取。
-- 应用不会读取 Codex 会话内容，也不会收集或上传遥测数据。
-- 应用不包含 API Key、访问令牌或用户路径。
+- 内存：调用 Windows `GlobalMemoryStatusEx`，纯本机读取。
+- Codex 额度：启动本机 `codex app-server --stdio` 接口读取额度快照。
+- 不读取 Codex 会话/对话内容；不联网上报；源码中不含 API Key、Token 或用户路径。
+- 只跟随主显示器的任务栏位置。
 
-Codex 的本机接口可能随产品版本变化。如果额度读取失效，请提交 Issue，并附上应用版本和脱敏后的错误信息。
+Codex 本机接口可能随版本变化；若额度读取失效，请附应用版本（见 `status.json` 的 `appVersion`）和脱敏后的错误信息提 Issue。
 
 ## 已知限制
 
-- 当前只跟随主显示器的 Windows 任务栏。
-- Windows 任务栏位于屏幕底部时显示效果最佳。
-- 发行文件暂未进行代码签名。
+- 只跟随主显示器任务栏；任务栏在屏幕底部时位置最准。
+- 发行 exe 未做代码签名。
+- 额度条依赖 Codex 已登录且 `codex` 命令可用。
 
-## 参与贡献
+## 参与贡献 / 许可
 
-请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。安全问题请按照 [SECURITY.md](SECURITY.md) 私下报告。
-
-## 许可证
+贡献说明见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全问题按 [SECURITY.md](SECURITY.md) 私下报告。
 
 [MIT License](LICENSE)
-
